@@ -5,21 +5,12 @@ RockyLinux10.2 で2026年11月に構築した際に起きた問題点ですの�
 ### Linuxサーバーのセットアップ
 パッケージをインストールします。RockyLinuxなのでdnfコマンドを使用(コマンドはOSに合わせて適宜変える必要があり)。
 
-Apache関係
-
-    sudo dnf -y install httpd httpd-devel openssl mod_ssl
-Subversion関係
-
-    sudo dnf -y install subversion mod_dav_svn
-Subversionのコミットメール送信
-
-    sudo dnf -y install subversion_tools python-devel python-subversion
-Samba(Windowsファイル共有) + Winbind(ActiveDirectory連携)
-
-    sudo dnf -y install krb5-workstation samba samba-winbind-clients samba-tools oddjob oddjobmkhomedir
-mod_auth_ntlm_winbindのビルドに必要
-
-    sudo dnf -y install redhat-rpm-config
+    sudo dnf -y install httpd httpd-devel openssl mod_ssl                # Apache
+    sudo dnf -y install subversion mod_dav_svn                           # Subversion
+    sudo dnf -y install subversion_tools python-devel python-subversion  # Commit-mail for subversion
+    sudo dnf -y install krb5-workstation samba oddjob oddjobmkhomedir    # samba+winbind
+    sudo dnf -y install samba-winbind-clients samba-tools                # samba+winbind
+    sudo dnf -y install redhat-rpm-config                                # build for mod_auth_ntlm_winbind
 
 ***
 ### ApacheとSubversion設定(セキュリティ上の重要設定のみ)
@@ -27,7 +18,7 @@ mod_auth_ntlm_winbindのビルドに必要
 一般的なApacheとSubversionのセットアップについては割愛、セキュリティ制限の設定のみ記述します。
 
 **apache** ユーザーを **wbpriv** グループに加入  
-(winbindにアクセスするためにはwbprivグループに加入している必要があるため)
+(winbind(ActiveDirectory連携)にアクセスするためにはwbprivグループに加入している必要があるため)
 
     usermod -aG wbpriv apache
 
