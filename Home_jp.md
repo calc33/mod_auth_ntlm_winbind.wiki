@@ -120,6 +120,28 @@ SAMBAを使用してActiveDirectoryに登録されているユーザーでこの
 登録したら、Apacheを再起動する
 
     sudo systemctl restart smb winbind httpd
-***
 
-***
+***Apacheで公開するsubversionディレクトリの設定
+
+* **/var/svn** の下に subversionのリポジトリを複数登録していて全てhttpでアクセス可能にするものとする
+* リポジトリには http://webserver/svn/REPOS でアクセスする設定
+
+**/etc/httpd/conf.d/subversion.conf** というファイルを作って以下を記載するものとする
+
+    KeepAlive On
+    MaxKeepAliveRequests 100
+    KeepAliveTimeout 120
+    Timeout 600
+    <Location /svn>
+       DAV svn
+       SVNParentPath /var/svn
+       SVNPathAuthz off
+       NTLMAuth on
+       AuthType NTLM
+       AuthName "NTLM Authentication"
+       NTLMAuthHelper "/usr/bin/ntlm_auth --helper-protocol=squid-2.5-ntlmssp"
+       NTLMBasicAuthoritative  On
+       Require valid-user
+    </Location>
+
+注目点: **認証回数を減らすために `KeepAlive On` `SVNPathAuthz off` を設定している**
