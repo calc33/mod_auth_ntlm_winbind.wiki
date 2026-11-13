@@ -13,9 +13,10 @@ RockyLinux10.2 で2026年11月に構築した際に起きた問題点ですの�
     sudo dnf -y install redhat-rpm-config                                # build for mod_auth_ntlm_winbind
 
 ***
-### ApacheとSubversion設定
+### ApacheとSubversionの設定
 
-**一般的なApacheとSubversionのセットアップについては割愛、セキュリティ制限の問題を回避するために必要な設定のみ記述します。**
+**一般的なApacheとSubversionのセットアップについては割愛し、**  
+**セキュリティ制限の問題を回避するために必要な設定のみ記述しています。**
 
 **apache** ユーザーを **wbpriv** グループに加入  
 
