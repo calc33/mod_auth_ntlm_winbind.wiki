@@ -33,8 +33,9 @@
 **Subversionでコミットメールを送るための権限付与**
 (ActiveDirectory連携には関係ないが)
 
-Apacheからsmtpサーバーにアクセスする権限  
-`setsebool -P httpd_can_sendmail on`  
+Apacheからsmtpサーバーにアクセスする権限
+ 
+    setsebool -P httpd_can_sendmail on
 
 hooksにあるスクリプトの実行権限
 
