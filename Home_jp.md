@@ -13,21 +13,22 @@ RockyLinux10.2 で2026年11月に構築した際に起きた問題点ですの�
     sudo dnf -y install redhat-rpm-config                                # build for mod_auth_ntlm_winbind
 
 ***
-### ApacheとSubversion設定(セキュリティ上の重要設定のみ)
+### ApacheとSubversion設定
 
-一般的なApacheとSubversionのセットアップについては割愛、セキュリティ制限の設定のみ記述します。
+**一般的なApacheとSubversionのセットアップについては割愛、セキュリティ制限の問題を回避するために必要な設定のみ記述します。**
 
 **apache** ユーザーを **wbpriv** グループに加入  
-(winbind(ActiveDirectory連携)にアクセスするためにはwbprivグループに加入している必要があるため)
 
     usermod -aG wbpriv apache
 
+(winbind(ActiveDirectory連携)にアクセスするためにはwbprivグループに加入している必要があるため)
+
 **/etc/systemd/system/httpd.service.d/override.conf** に以下の2行を追加する  
-(Apacheの標準設定ではSUIDとSGIDの変更を禁止しているが、subversionではSGIDの設定が必要なため)  
 ( **[Service]** セクションが既にある場合はその下に2行目を追加)
 
     [Service]
     RestrictSUIDSGID=no
+(Apacheの標準設定ではSUIDとSGIDの変更を禁止しているが、subversionではSGIDの設定が必要なため)  
 
 ***
 ### ActiveDirectory連携のセットアップ
