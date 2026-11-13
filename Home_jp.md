@@ -1,0 +1,120 @@
+このページではLinux上でActiveDirectory認証を使ったSubversionサーバーを構築した時に起きた注意点とその解決方法について記述しています。
+
+RockyLinux10.2 で2026年11月に構築した際に起きた問題点ですので、時間が経つとこれ以外にも問題が起きる可能性があることに留意してください。
+
+### Linuxサーバーのセットアップ
+パッケージをインストールします。RockyLinuxなのでdnfコマンドを使用(コマンドはOSに合わせて適宜変える必要があり)。
+
+Apache関係
+
+    sudo dnf -y install httpd httpd-devel openssl mod_ssl
+Subversion関係
+
+    sudo dnf -y install subversion mod_dav_svn
+Subversionのコミットメール送信
+
+    sudo dnf -y install subversion_tools python-devel python-subversion
+Samba(Windowsファイル共有) + Winbind(ActiveDirectory連携)
+
+    sudo dnf -y install krb5-workstation samba samba-winbind-clients samba-tools oddjob oddjobmkhomedir
+mod_auth_ntlm_winbindのビルドに必要
+
+    sudo dnf -y install redhat-rpm-config
+
+***
+### ApacheとSubversion設定(セキュリティ上の重要設定のみ)
+
+一般的なApacheとSubversionのセットアップについては割愛、セキュリティ制限の設定のみ記述します。
+
+**apache** ユーザーを **wbpriv** グループに加入  
+(winbindにアクセスするためにはwbprivグループに加入している必要があるため)
+
+    usermod -aG wbpriv apache
+
+**/etc/systemd/system/httpd.service.d/override.conf** に以下の2行を追加する  
+(Apacheの標準設定ではSUIDとSGIDの変更を禁止しているが、subversionではSGIDの設定が必要なため)  
+( **[Service]** セクションが既にある場合はその下に2行目を追加)
+
+    [Service]
+    RestrictSUIDSGID=no
+
+***
+### ActiveDirectory連携のセットアップ
+SAMBAを使用してActiveDirectoryに登録されているユーザーでこのサーバーにアクセスできるようにする。  
+下記のサーバー設定例では
+
+* ドメイン名: **YOURDOMAIN.LOCAL**
+* ワークグループ名: **YOURDOMAIN**
+* ドメインコントローラー: **dc1.yourdomain.local**
+
+として記述しているので適宜自分の環境に合わせて書き換えること
+
+**/etc/samba/smb.conf** の **[globals]** セクションに以下の設定を追加・変更する  
+
+    [globals]
+        kerberos method = secrets and keytab
+        workgroup = YOURDOMAIN
+        realm = YOURDOMAIN.LOCAL
+        security = ads
+        idmap config * : backend = tdb
+        idmap config * : range = 10000000-19999999
+        idmap config MAIN : backend = ids
+        idmap config MAIN : range = 10000-9999999
+        template shell = /bin/bash
+        template homedir = /home/%U
+        winbind enum groups = Yes
+        winbind enum users = Yes
+        winbind use default domain = yes
+        obey pam restrictions = yes
+        dos charset = CP932
+        unix charset = UTF-8
+    
+        passdb backend = tdbsam
+
+**/etc/krb5.conf** の **default_realm** の行と **[realms]** セクションを変更する
+
+        default_realm = YOURDOMAIN.LOCAL
+    
+    [realms]
+    YOURDOMAIN.LOCAL = {
+        kdc = dc1.yourdomain.local
+        admin_server = dc1.yourdomain.local
+    }
+
+設定ファイルを変更したら以下のコマンドで ActiveDirectory にこのサーバーを登録する。  
+ここでは管理者ユーザーを **Administrator** としているが、環境によっては別のドメインユーザーを管理者として使っているかもしれないのでネットワーク管理者に確認すること。
+
+    net ads join -U Administrator
+
+ドメインのAdministratorユーザーのパスワードを求められるので入力する。  
+登録完了まで数分待たされることもあるので気長に待つこと。  
+成功したら以下のコマンドを実行してSambaを起動する。
+
+    sudo authselect select winbind --force
+    sudo authselect enable-feature with-mkhomedir
+    sudo systemctl enable --now oddjobd
+    sudo systemctl enable --now smb
+    sudo systemctl enable --now winbind
+
+### mod_auth_ntlm_winbind のビルドとインストール
+
+このプロジェクトのソースをcloneし、cloneしたディレクトリにて以下のコマンドを実行すると **mod_auth_ntlm_winbind** がインストールされる。
+
+    autoconf
+    ./configure
+    make
+    sudo make install
+    setsebool -P allow_httpd_mod_auth_ntlm_winbind on
+    chown root:apache /var/lib/samba/winbindd_privileged
+
+インストールされた **mod_auth_ntlm_winbind** をApacheで有効にするために  
+**/etc/httpd/conf.modules.d/00-base.conf** に以下の1行を追加する
+
+    LoadModule auth_ntlm_winbind_module modules/mod_auth_ntlm_winbind.so
+
+登録したら、Apacheを再起動する
+
+    sudo systemctl restart smb winbind httpd
+***
+
+***
