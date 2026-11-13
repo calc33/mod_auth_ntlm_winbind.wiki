@@ -30,6 +30,18 @@
     RestrictSUIDSGID=no
 (Apacheの標準設定ではSUIDとSGIDの変更を禁止しているが、subversionではSGIDの設定が必要なため)  
 
+**Subversionでコミットメールを送るための権限付与**
+(ActiveDirectory連携には関係ないが)
+
+Apacheからsmtpサーバーにアクセスする権限  
+`setsebool -P httpd_can_sendmail on`  
+
+hooksにあるスクリプトの実行権限
+
+    semanage fcontext -a -t bin_t '/var/svn/.+/hooks(/.*)?'
+
+(本来 **bin_t** ではなく **httpd_sys_script_exec_t** でいいはずだがうまく動かなかったので)
+
 ***
 ### ActiveDirectory連携のセットアップ
 SAMBAを使用してActiveDirectoryに登録されているユーザーでこのサーバーにアクセスできるようにする。  
